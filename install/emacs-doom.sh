@@ -23,6 +23,9 @@ if [[ ! -x "$EMACSDIR/bin/doom" ]]; then
   [[ ! -e "$EMACSDIR" ]] || { echo "error: $EMACSDIR exists but is not Doom" >&2; exit 1; }
   git clone https://github.com/doomemacs/doomemacs "$EMACSDIR"
   git -C "$EMACSDIR" checkout "$DOOM_REV"
+  # Doom's modules are a submodule (sources/doom+). Without it every module in init.el
+  # is skipped without an error and only the packages in packages.el get installed.
+  git -C "$EMACSDIR" submodule update --init --depth 1
   new_doom=1
 fi
 
