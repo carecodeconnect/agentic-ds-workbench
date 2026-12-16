@@ -16,5 +16,9 @@ services:
     volumes:
       - workbench-data:/data
     cpu_shares: 256
+    # A ceiling, so the workbench cannot starve a small machine. Raise it with
+    # WORKBENCH_MEMORY for real training runs.
+    mem_limit: ${WORKBENCH_MEMORY:-3g}
+    memswap_limit: ${WORKBENCH_MEMORY:-3g}
 volumes:
   workbench-data:
