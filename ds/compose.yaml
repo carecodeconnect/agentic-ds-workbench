@@ -1,0 +1,20 @@
+# The ds workbench as a service. Both pages are published on this machine's localhost
+# only; put your own proxy or tailnet in front to reach them from another device.
+#   docker build -f ds/Dockerfile.workbench -t ds-workbench .     # from the repo root
+#   docker compose -f ds/compose.yaml up -d
+name: ds-workbench
+services:
+  workbench:
+    image: ds-workbench
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:2718:2718"
+    environment:
+      WORKBENCH_HOST: ${WORKBENCH_HOST:-}
+    volumes:
+      - workbench-data:/data
+    cpu_shares: 256
+volumes:
+  workbench-data:

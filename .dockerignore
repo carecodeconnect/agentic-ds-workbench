@@ -1,0 +1,23 @@
+# For `docker build -f ds/Dockerfile.workbench .` (the penguins image uses ds/ as its context).
+.git
+target
+bench
+demo
+emacs
+docs
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+ds/.agents
+ds/.claude
+ds/.skore
+ds/scratch
+ds/gallery
+ds/data
+ds/mlflow.db
+ds/mlflow.log
+ds/mlartifacts
+ds/mlruns
+.pi
+.env

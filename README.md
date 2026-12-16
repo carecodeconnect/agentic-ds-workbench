@@ -63,6 +63,25 @@ commit or push by itself. `ds/notebooks/starter.py` trains a random forest on
 iris with two sliders and logs each run to MLflow. Both servers listen on
 localhost only. `scripts/ds-serve` turns MLflow's usage telemetry off (`MLFLOW_DISABLE_TELEMETRY=true`); see [docs/18](docs/18-voice-led-ml-workflow.md#telemetry).
 
+### As a container
+
+The same workspace runs as one long-lived container, for a home server or any machine
+where you would rather not install the tools:
+
+```bash
+docker build -f ds/Dockerfile.workbench -t ds-workbench .   # from the repo root
+docker compose -f ds/compose.yaml up -d
+```
+
+MLflow is at `http://127.0.0.1:5000` and marimo at `http://127.0.0.1:2718`, both
+published on localhost only. The skore skills, marimo-pair and this repo's own skills
+are installed in the image. Notebooks, the MLflow store and its artifacts live in the
+`workbench-data` volume and outlive the container. `docker compose -f ds/compose.yaml
+run --rm --no-deps workbench check` runs the quality checks. To have a coding agent in
+the container, build on a base image of your own that includes one
+(`--build-arg BASE=<image>`). Set `WORKBENCH_HOST` to a name the pages are also reached
+under, such as a tailnet name.
+
 ### Using it: one ML project from start to finish
 
 The steps below were run once on the Palmer penguins dataset; its files in `ds/`

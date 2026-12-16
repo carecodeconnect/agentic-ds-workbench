@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Inside the workbench container (ds/Dockerfile.workbench).
+#
+#   workbench serve [NOTEBOOK]   MLflow on :5000 and marimo on :2718 (default notebook: starter.py)
+#   workbench check              lint, format, types and tests
+#   workbench shell              a shell in the workspace
+#
+# /data holds what must outlive the container: notebooks/, mlflow.db and mlartifacts/.
+# WORKBENCH_HOST: a name the pages are also reached under (for example a tailnet name),
+# added to the hosts and origins the two servers accept.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case "${1:-serve}" in
+  -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  check) exec scripts/check ;;
+  shell) exec bash ;;
+  serve) shift || true ;;
+  *) echo "unknown command: $1 (try --help)" >&2; exit 2 ;;
+esac
+
+[ -w /data ] || { echo "/data is not writable: mount a volume there" >&2; exit 1; }
+mkdir -p /data/notebooks /data/mlartifacts
+# First start: seed the notebooks. Later starts never overwrite them.
+for nb in notebooks/*.py; do
+  [ -e "/data/notebooks/$(basename "$nb")" ] || cp "$nb" /data/notebooks/
+done
+nb="/data/notebooks/${1:-starter.py}"
+
+ml_hosts=(); mo_hosts=()
+if [ -n "${WORKBENCH_HOST:-}" ]; then
+  ml_hosts=(--allowed-hosts "localhost:*,127.0.0.1:*,$WORKBENCH_HOST:5000"
+            --cors-allowed-origins "https://$WORKBENCH_HOST:5000")
+  mo_hosts=(--proxy "$WORKBENCH_HOST:2718" --allow-origins "https://$WORKBENCH_HOST:2718"
+            --allow-origins "http://127.0.0.1:2718")
+fi
+
+uv run mlflow server --host 0.0.0.0 --port 5000 \
+  --backend-store-uri sqlite:////data/mlflow.db --artifacts-destination /data/mlartifacts \
+  "${ml_hosts[@]}" >/data/mlflow.log 2>&1 &
+ml=$!; trap 'kill $ml 2>/dev/null' EXIT
+for _ in $(seq 120); do curl -sf http://127.0.0.1:5000/health >/dev/null && break; sleep 1; done
+echo "MLflow: http://127.0.0.1:5000"
+# Publish the ports on the host's localhost only (ds/compose.yaml does): marimo runs
+# without a token.
+uv run marimo edit "$nb" --headless --host 0.0.0.0 --port 2718 --no-token "${mo_hosts[@]}"
